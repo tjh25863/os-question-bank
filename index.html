@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111e2c">
+  <meta name="description" content="计算机操作系统复习题库。按章节练习历年试卷、课堂测验、课后作业与原创重点题，逐题查看答案和解析。">
+  <title>计算机操作系统题库</title>
+  <link rel="stylesheet" href="./assets/style.css">
+  <script src="./assets/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#practice">跳到练习</a>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <a class="brand" href="#top"><span class="brand-mark" aria-hidden="true">&gt;_</span><span>OS 题库</span></a>
+      <nav class="topnav" aria-label="站点导航">
+        <a href="#practice">开始练习</a>
+        <button class="about-link" type="button" id="about-open">资料与口径</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="shell hero-inner">
+        <div class="hero-copy">
+          <h1 id="hero-title">计算机操作系统<span>复习题库</span></h1>
+          <p>历年试卷、课堂测验和课后作业集中练习，另有按课件重点编写的题目。逐题查看推导过程和课件出处。</p>
+          <dl class="hero-stats">
+            <div><dt>收录题</dt><dd id="collected-stat">…</dd></div>
+            <div><dt>原创题</dt><dd id="original-stat">…</dd></div>
+            <div><dt>覆盖章节</dt><dd>7</dd></div>
+          </dl>
+        </div>
+        <div class="system-map" aria-hidden="true">
+          <div class="map-grid"></div>
+          <div class="map-stack">
+            <div class="map-layer map-app"><i></i><span>应用程序</span><small>USER SPACE</small></div>
+            <div class="map-connector"></div>
+            <div class="map-layer map-os"><i></i><span>操作系统</span><small>KERNEL</small></div>
+            <div class="map-connector"></div>
+            <div class="map-layer map-hardware"><i></i><span>硬件资源</span><small>HARDWARE</small></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell practice" id="practice" aria-labelledby="practice-title">
+      <div class="section-heading">
+        <h2 id="practice-title">题库练习</h2>
+        <p id="progress-text" class="progress-text"></p>
+      </div>
+      <div class="banks" aria-label="切换题库">
+        <button class="bank is-active" data-bank="collected" aria-pressed="true" type="button">
+          <span class="bank-icon paper-icon" aria-hidden="true"></span>
+          <span class="bank-text"><strong>收录题库</strong><small>历年期末卷 · 课堂测验 · 作业</small></span>
+          <span class="bank-count" id="collected-count"></span>
+        </button>
+        <button class="bank" data-bank="original" aria-pressed="false" type="button">
+          <span class="bank-icon target-icon" aria-hidden="true"></span>
+          <span class="bank-text"><strong>原创题库</strong><small>课件重点 · 综合计算 · 分步解析</small></span>
+          <span class="bank-count" id="original-count"></span>
+        </button>
+      </div>
+
+      <div class="workspace">
+        <aside class="chapter-panel" aria-labelledby="chapter-heading">
+          <h3 id="chapter-heading">章节</h3>
+          <div id="chapters" class="chapter-controls"></div>
+        </aside>
+        <div class="practice-main">
+          <div class="filter-panel" aria-label="筛选题目">
+            <div class="filters">
+              <label class="search"><span class="search-icon" aria-hidden="true"></span><input id="search" type="search" placeholder="搜索题目、知识点…" aria-label="搜索题目、知识点"></label>
+              <label class="select-wrap"><span class="sr-only">题型</span><select id="types"><option value="">全部题型</option></select></label>
+              <label class="select-wrap source-select"><span class="sr-only">来源</span><select id="sources"><option value="">全部来源</option></select></label>
+            </div>
+            <div class="results-bar">
+              <p id="results-count" role="status">正在加载题库…</p>
+              <div class="results-actions">
+                <button class="quiet-button" id="only-saved" type="button" aria-pressed="false">☆ 只看收藏</button>
+                <button class="quiet-button" id="index-open" type="button" disabled>选题列表</button>
+              </div>
+            </div>
+          </div>
+          <article class="question" id="question" aria-busy="true"><p class="notice">正在加载练习题。</p></article>
+          <nav class="pager" id="pager" aria-label="题目导航" hidden>
+            <button class="button" id="previous" type="button">上一题</button>
+            <span id="position"></span>
+            <button class="button" id="next" type="button">下一题</button>
+          </nav>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer"><div class="shell"><span>计算机操作系统复习题库</span><span>解析以课程课件为主，教材第 4 版为补充</span></div></footer>
+
+  <dialog id="index-dialog" aria-labelledby="index-heading">
+    <div class="dialog-header"><h2 id="index-heading">选题列表</h2><form method="dialog"><button class="close-button" aria-label="关闭选题列表">×</button></form></div>
+    <div id="index-list" class="index-list"></div>
+  </dialog>
+  <dialog id="about-dialog" aria-labelledby="about-heading">
+    <div class="dialog-header"><h2 id="about-heading">资料与口径</h2><form method="dialog"><button class="close-button" aria-label="关闭资料与口径">×</button></form></div>
+    <div class="about-content">
+      <p>收录题来自本课程的期末试卷、课堂测试、雨课堂测验及作业等资料。题目旁标有来源和原题定位。</p>
+      <p>原创题按课件第 1 至 7 章编写。解析优先采用课程课件的定义、算法和符号，课件未覆盖的内容参照汤小丹、汤子瀛等编著的《计算机操作系统（第 4 版）》。题面存在歧义时在解析中说明条件。</p>
+      <p>雨课堂资料按现有截图收录，保留平台题号。2022 宣城 A 卷判断第 30 题题干残缺，未收录。2014–2015 A 卷银行家题中被涂改的数值保留为变量，解析给出判断条件。</p>
+      <p>拓展作业中涉及特定操作系统实现的题目提供课程范围内的复习提纲。</p>
+      <p>练习记录和收藏保存在当前浏览器。</p>
+      <h3>本次收录</h3><ul id="source-list"></ul>
+    </div>
+  </dialog>
+  <noscript><div class="shell noscript">请启用 JavaScript 后使用题库。</div></noscript>
+</body>
+</html>
