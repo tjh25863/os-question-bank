@@ -2,7 +2,7 @@ const chapters = [
   "操作系统引论", "进程管理", "调度与死锁", "存储管理",
   "设备管理", "文件管理", "操作系统接口"
 ];
-const types = ["单选", "多选", "判断", "填空", "简答", "计算", "设计"];
+const types = ["单选", "多选", "判断", "填空", "简答", "计算", "设计", "连线", "问答", "主观"];
 const collections = ["exams", "quizzes", "homework", "original"];
 const ui = Object.fromEntries([
   "collected-stat", "original-stat", "collected-count", "original-count", "progress-text",
@@ -121,6 +121,62 @@ function filterQuestions() {
   renderQuestion();
 }
 
+function renderPrompt(text) {
+  const prompt = element("div", "prompt");
+  prompt.id = "question-prompt";
+  prompt.tabIndex = -1;
+  const lines = text.split("\n");
+  const isTableRow = line => line.trim().startsWith("|") && line.trim().endsWith("|");
+  const cells = line => line.trim().slice(1, -1).split("|").map(cell => cell.trim());
+  const tableDivider = /^\s*\|(?:\s*:?-{3,}:?\s*\|)+\s*$/;
+  let paragraph = [];
+
+  function flushParagraph() {
+    const body = paragraph.join("\n").trim();
+    if (body) prompt.append(element("p", "prompt-text", body));
+    paragraph = [];
+  }
+
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    if (/^\s*```[\w+-]*\s*$/.test(line)) {
+      flushParagraph();
+      const code = [];
+      while (++index < lines.length && !/^\s*```\s*$/.test(lines[index])) code.push(lines[index]);
+      const pre = element("pre", "prompt-code");
+      pre.append(element("code", "", code.join("\n")));
+      prompt.append(pre);
+      continue;
+    }
+
+    if (isTableRow(line) && tableDivider.test(lines[index + 1] || "")) {
+      flushParagraph();
+      const table = element("table", "prompt-table");
+      const head = table.createTHead().insertRow();
+      for (const cell of cells(line)) {
+        const header = element("th", "", cell);
+        header.scope = "col";
+        head.append(header);
+      }
+      const body = table.createTBody();
+      index += 2;
+      while (index < lines.length && isTableRow(lines[index])) {
+        const row = body.insertRow();
+        for (const cell of cells(lines[index++])) row.insertCell().textContent = cell;
+      }
+      index--;
+      const wrapper = element("div", "prompt-table-wrap");
+      wrapper.append(table);
+      prompt.append(wrapper);
+      continue;
+    }
+
+    paragraph.push(line);
+  }
+  flushParagraph();
+  return prompt;
+}
+
 function renderQuestion(focus = false) {
   const question = state.matches[state.index];
   ui.pager.hidden = !question;
@@ -131,17 +187,12 @@ function renderQuestion(focus = false) {
   }
 
   const metadata = element("div", "metadata");
+  metadata.id = "question-source";
   metadata.append(
     element("span", "type", question.type),
     element("span", "", chapters[question.chapter - 1]),
     element("span", "", question.locator ? `${question.source} · ${question.locator}` : question.source)
   );
-  const heading = element("h3", "", question.title);
-  heading.id = "question-title";
-  heading.tabIndex = -1;
-  const headerText = element("div");
-  headerText.append(metadata, heading);
-
   const savedButton = button("save-button");
   function showSaved() {
     const saved = record.saved.has(question.id);
@@ -163,8 +214,9 @@ function renderQuestion(focus = false) {
   });
 
   const header = element("div", "question-top");
-  header.append(headerText, savedButton);
-  const body = [header, element("p", "prompt", question.prompt)];
+  header.append(metadata, savedButton);
+  const prompt = renderPrompt(question.prompt);
+  const body = [header, prompt];
   for (const figure of question.figures || []) {
     const image = element("img");
     image.src = new URL(figure.src, document.baseURI);
@@ -175,10 +227,11 @@ function renderQuestion(focus = false) {
   }
 
   const choices = question.options?.length > 0;
+  const graded = choices && question.correct?.length > 0;
   const inputs = [];
   const submit = button("button primary", "提交答案");
   submit.disabled = true;
-  const reveal = button(choices ? "button" : "button primary", "查看答案与解析");
+  const reveal = button(graded ? "button" : "button primary", "查看答案与解析");
   reveal.setAttribute("aria-controls", "answer");
   reveal.setAttribute("aria-expanded", "false");
   const complete = button("button", record.completed.has(question.id) ? "已完成" : "标记为完成");
@@ -187,10 +240,20 @@ function renderQuestion(focus = false) {
   feedback.setAttribute("role", "status");
 
   if (choices) {
-    const options = element("fieldset", "options");
-    options.append(element("legend", "sr-only", question.type === "多选" ? "选择所有正确项" : "选择一项"));
+    const options = element(graded ? "fieldset" : "div", "options");
+    if (graded) options.append(element("legend", "sr-only", question.type === "多选" ? "选择所有正确项" : "选择一项"));
     question.options.forEach((text, index) => {
-      const label = element("label", "option");
+      const label = element(graded ? "label" : "div", graded ? "option" : "option static-option");
+      if (question.type !== "判断") {
+        const letter = element("span", "option-letter", question.optionLabels?.[index] || String.fromCharCode(65 + index));
+        letter.setAttribute("aria-hidden", "true");
+        label.append(letter);
+      } else {
+        label.classList.add("judgment-option");
+      }
+      label.append(element("span", "", text));
+      options.append(label);
+      if (!graded) return;
       const input = element("input");
       input.type = question.type === "多选" ? "checkbox" : "radio";
       input.name = "response";
@@ -201,18 +264,15 @@ function renderQuestion(focus = false) {
         for (const item of inputs) item.parentElement.classList.remove("is-correct", "is-incorrect");
       });
       inputs.push(input);
-      const letter = element("span", "option-letter", String.fromCharCode(65 + index));
-      letter.setAttribute("aria-hidden", "true");
-      label.append(input, letter, element("span", "", text));
-      options.append(label);
+      label.prepend(input);
     });
     body.push(options);
   }
 
   const actions = element("div", "question-actions");
-  if (choices) actions.append(submit);
+  if (graded) actions.append(submit);
   actions.append(reveal);
-  if (!choices) actions.append(complete);
+  if (!graded) actions.append(complete);
   actions.append(feedback);
 
   const answer = element("section", "answer");
@@ -261,12 +321,12 @@ function renderQuestion(focus = false) {
     markComplete();
   });
 
-  ui.question.setAttribute("aria-labelledby", heading.id);
+  ui.question.setAttribute("aria-labelledby", metadata.id);
   ui.question.replaceChildren(...body, actions, answer);
   ui.previous.disabled = state.index === 0;
   ui.next.disabled = state.index === state.matches.length - 1;
   ui.position.textContent = `${state.index + 1} / ${state.matches.length}`;
-  if (focus) heading.focus();
+  if (focus) prompt.focus();
 }
 
 for (const node of bankButtons) {
@@ -313,9 +373,12 @@ ui["index-open"].addEventListener("click", () => {
     const row = button("index-row");
     row.dataset.index = index;
     if (index === state.index) row.setAttribute("aria-current", "true");
-    const title = element("span", "", question.title);
-    title.append(element("small", "", [question.type, question.source, question.locator].filter(Boolean).join(" · ")));
-    row.append(element("span", "index-number", String(index + 1).padStart(2, "0")), title);
+    const description = element("span");
+    description.append(
+      element("span", "index-prompt", question.prompt.split("\n", 1)[0]),
+      element("small", "", [question.type, question.source, question.locator].filter(Boolean).join(" · "))
+    );
+    row.append(element("span", "index-number", String(index + 1).padStart(2, "0")), description);
     return row;
   }));
   const dialog = ui["index-dialog"];
@@ -337,12 +400,12 @@ ui["about-open"].addEventListener("click", () => ui["about-dialog"].showModal())
 async function loadBanks() {
   try {
     const datasets = await Promise.all(collections.map(async collection => {
-      const response = await fetch(`./data/${collection}.json`);
+      const response = await fetch(`./data/${collection}.json`, { cache: "no-cache" });
       if (!response.ok) throw new Error(`Could not load ${collection}: ${response.status}`);
       return (await response.json()).map(question => ({
         ...question,
         searchText: normalize([
-          question.title, question.prompt, question.source, question.locator, question.type,
+          question.prompt, question.source, question.locator, question.type,
           chapters[question.chapter - 1], ...(question.options || [])
         ].join(" "))
       }));
